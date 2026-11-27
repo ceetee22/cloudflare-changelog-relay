@@ -8,6 +8,7 @@ import os
 import sys
 import urllib.error
 import urllib.request
+import time
 from datetime import datetime
 
 ACCOUNTS = ("cloudflare", "poteto", "mattyp")
@@ -33,32 +34,55 @@ def env_or_exit(name: str) -> str:
 
 def fetch_timeline(handle: str) -> list[dict]:
     url = f"https://api.fxtwitter.com/2/profile/{handle}/statuses?count=20"
-    req = urllib.request.Request(
-        url,
-        headers={
-            "User-Agent": USER_AGENT,
-            "Accept": "application/json",
-        },
-    )
-    try:
-        with urllib.request.urlopen(req, timeout=TIMEOUT) as resp:
-            body = resp.read()
-            status = int(resp.status)
-    except urllib.error.HTTPError as exc:
+    last_error: Exception | None = None
+    for attempt in range(1, 5):
+        req = urllib.request.Request(
+            url,
+            headers={
+                "User-Agent": USER_AGENT,
+                "Accept": "application/json",
+            },
+        )
         try:
-            exc.read()
-        except Exception:
-            pass
-        raise RuntimeError(f"fxtwitter HTTP {exc.code} for @{handle}") from exc
-    if status != 200:
-        raise RuntimeError(f"fxtwitter HTTP {status} for @{handle}")
-    data = json.loads(body.decode("utf-8"))
-    if data.get("code") not in (None, 200):
-        raise RuntimeError(f"fxtwitter code={data.get('code')} for @{handle}")
-    results = data.get("results") or []
-    if not isinstance(results, list):
-        raise RuntimeError(f"fxtwitter returned no results list for @{handle}")
-    return results
+            with urllib.request.urlopen(req, timeout=TIMEOUT) as resp:
+                body = resp.read()
+                status = int(resp.status)
+        except urllib.error.HTTPError as exc:
+            try:
+                err_body = exc.read().decode("utf-8", "replace")[:200]
+            except Exception:
+                err_body = ""
+            last_error = RuntimeError(
+                f"fxtwitter HTTP {exc.code} for @{handle} (attempt {attempt}/4): {err_body}"
+            )
+            if exc.code not in (404, 408, 425, 429, 500, 502, 503, 504) or attempt == 4:
+                raise last_error from exc
+            wait = 3 * attempt
+            print(f"@{handle}: fxtwitter HTTP {exc.code}, retrying in {wait}s", file=sys.stderr)
+            time.sleep(wait)
+            continue
+        except (urllib.error.URLError, TimeoutError, OSError) as exc:
+            last_error = RuntimeError(f"fxtwitter network error for @{handle} (attempt {attempt}/4): {exc}")
+            if attempt == 4:
+                raise last_error from exc
+            wait = 3 * attempt
+            print(f"@{handle}: fxtwitter network error, retrying in {wait}s", file=sys.stderr)
+            time.sleep(wait)
+            continue
+        if status != 200:
+            last_error = RuntimeError(f"fxtwitter HTTP {status} for @{handle}")
+            if attempt == 4:
+                raise last_error
+            time.sleep(3 * attempt)
+            continue
+        data = json.loads(body.decode("utf-8"))
+        if data.get("code") not in (None, 200):
+            raise RuntimeError(f"fxtwitter code={data.get('code')} for @{handle}")
+        results = data.get("results") or []
+        if not isinstance(results, list):
+            raise RuntimeError(f"fxtwitter returned no results list for @{handle}")
+        return results
+    raise last_error or RuntimeError(f"fxtwitter failed for @{handle}")
 
 
 def is_original_or_quote(item: dict, handle: str) -> bool:
@@ -227,8 +251,9 @@ def main() -> int:
         print(f"Unknown TEST_X account: {test_account}", file=sys.stderr)
         return 1
 
+    targets = (test_account,) if test_account else ACCOUNTS
     errors: list[str] = []
-    for account in ACCOUNTS:
+    for account in targets:
         try:
             process_account(account, webhook_url, secret, test_account)
         except Exception as exc:
