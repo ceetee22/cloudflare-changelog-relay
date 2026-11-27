@@ -1,0 +1,44 @@
+name: Relay
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+    inputs:
+      test:
+        description: "Post only the single newest item (end-to-end test)"
+        type: boolean
+        default: false
+
+concurrency:
+  group: changelog-relay
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  relay:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Run relay
+        env:
+          WEBHOOK_URL: https://api2.cursor.sh/automations/webhook/cb561017-4bec-5606-9668-3f2b71085fa7
+          CF_WEBHOOK_SECRET: ${{ secrets.CF_WEBHOOK_SECRET }}
+          TEST_MODE: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.test || 'false' }}
+        run: python3 relay.py
+
+      - name: Commit seen.txt if it changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add seen.txt
+          if git diff --cached --quiet; then
+            echo "No seen.txt changes"
+          else
+            git commit -m "Update seen.txt"
+            git push
+          fi
