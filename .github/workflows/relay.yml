@@ -6,9 +6,13 @@ on:
   workflow_dispatch:
     inputs:
       test:
-        description: "Post only the single newest item (end-to-end test)"
+        description: "Post only the single newest changelog item (end-to-end test)"
         type: boolean
         default: false
+      test_x:
+        description: "Post only the newest original X post from this account (cloudflare, poteto, or mattyp)"
+        type: string
+        default: ""
 
 concurrency:
   group: changelog-relay
@@ -24,21 +28,42 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Run relay
+      - name: Run changelog relay
+        id: changelog
         env:
           WEBHOOK_URL: https://api2.cursor.sh/automations/webhook/cb561017-4bec-5606-9668-3f2b71085fa7
           CF_WEBHOOK_SECRET: ${{ secrets.CF_WEBHOOK_SECRET }}
           TEST_MODE: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.test || 'false' }}
         run: python3 relay.py
 
-      - name: Commit seen.txt if it changed
+      - name: Run X relay
+        id: xrelay
+        if: always() && !cancelled()
+        env:
+          WEBHOOK_URL: https://api2.cursor.sh/automations/webhook/cb561017-4bec-5606-9668-3f2b71085fa7
+          CF_WEBHOOK_SECRET: ${{ secrets.CF_WEBHOOK_SECRET }}
+          TEST_X: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.test_x || '' }}
+        run: python3 x_relay.py
+
+      - name: Commit seen files if they changed
+        if: always() && !cancelled()
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add seen.txt
+          git add seen.txt seen-x-*.txt
           if git diff --cached --quiet; then
-            echo "No seen.txt changes"
+            echo "No seen file changes"
           else
-            git commit -m "Update seen.txt"
+            git commit -m "Update seen files"
             git push
+          fi
+
+      - name: Fail the job if a relay step failed
+        if: always() && !cancelled()
+        run: |
+          changelog="${{ steps.changelog.outcome }}"
+          xrelay="${{ steps.xrelay.outcome }}"
+          echo "changelog=$changelog xrelay=$xrelay"
+          if [ "$changelog" != "success" ] || [ "$xrelay" != "success" ]; then
+            exit 1
           fi
