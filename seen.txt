@@ -1555,3 +1555,6 @@ https://developers.cloudflare.com/changelog/post/2024-06-17-okta-risk-exchange/
 https://developers.cloudflare.com/changelog/post/2024-06-16-cloudflare-one/
 https://developers.cloudflare.com/changelog/post/2025-02-25-rum-exclude-eu/
 https://developers.cloudflare.com/changelog/post/2026-11-27-sigv4-hmac-date-functions/
+https://developers.cloudflare.com/changelog/post/2026-11-27-parsed-response-cookies/
+https://developers.cloudflare.com/changelog/post/2026-11-27-multipart-inspection-fields/
+https://developers.cloudflare.com/changelog/post/2026-11-27-ip-asn-lists-cdn-phases/
