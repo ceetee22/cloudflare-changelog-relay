@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import http.client
 import json
 import os
 import sys
@@ -10,6 +11,9 @@ import urllib.error
 import urllib.request
 import time
 from datetime import datetime
+
+import fetch_alerts
+from fetch_alerts import TransientFetchError
 
 ACCOUNTS = ("cloudflare", "poteto", "mattyp")
 USER_AGENT = (
@@ -52,17 +56,18 @@ def fetch_timeline(handle: str) -> list[dict]:
                 err_body = exc.read().decode("utf-8", "replace")[:200]
             except Exception:
                 err_body = ""
-            last_error = RuntimeError(
+            transient = fetch_alerts.is_transient_status(exc.code)
+            last_error = (TransientFetchError if transient else RuntimeError)(
                 f"fxtwitter HTTP {exc.code} for @{handle} (attempt {attempt}/4): {err_body}"
             )
-            if exc.code not in (404, 408, 425, 429, 500, 502, 503, 504) or attempt == 4:
+            if not transient or attempt == 4:
                 raise last_error from exc
             wait = 3 * attempt
             print(f"@{handle}: fxtwitter HTTP {exc.code}, retrying in {wait}s", file=sys.stderr)
             time.sleep(wait)
             continue
-        except (urllib.error.URLError, TimeoutError, OSError) as exc:
-            last_error = RuntimeError(f"fxtwitter network error for @{handle} (attempt {attempt}/4): {exc}")
+        except (urllib.error.URLError, TimeoutError, OSError, http.client.HTTPException) as exc:
+            last_error = TransientFetchError(f"fxtwitter network error for @{handle} (attempt {attempt}/4): {exc}")
             if attempt == 4:
                 raise last_error from exc
             wait = 3 * attempt
@@ -70,14 +75,18 @@ def fetch_timeline(handle: str) -> list[dict]:
             time.sleep(wait)
             continue
         if status != 200:
-            last_error = RuntimeError(f"fxtwitter HTTP {status} for @{handle}")
+            last_error = (TransientFetchError if fetch_alerts.is_transient_status(status) else RuntimeError)(
+                f"fxtwitter HTTP {status} for @{handle}"
+            )
             if attempt == 4:
                 raise last_error
             time.sleep(3 * attempt)
             continue
         data = json.loads(body.decode("utf-8"))
         if data.get("code") not in (None, 200):
-            raise RuntimeError(f"fxtwitter code={data.get('code')} for @{handle}")
+            code = data.get("code")
+            transient = isinstance(code, int) and fetch_alerts.is_transient_status(code)
+            raise (TransientFetchError if transient else RuntimeError)(f"fxtwitter code={data.get('code')} for @{handle}")
         results = data.get("results") or []
         if not isinstance(results, list):
             raise RuntimeError(f"fxtwitter returned no results list for @{handle}")
@@ -184,8 +193,10 @@ def process_account(
     webhook_url: str,
     secret: str,
     test_account: str,
+    state: dict,
 ) -> None:
     items = fetch_timeline(account)
+    fetch_alerts.record_success(state, f"x:{account}")
     print(f"@{account}: fetched {len(items)} timeline items")
     ids = [str(item.get("id") or "") for item in items if item.get("id")]
     path = seen_path(account)
@@ -253,12 +264,18 @@ def main() -> int:
 
     targets = (test_account,) if test_account else ACCOUNTS
     errors: list[str] = []
+    state = fetch_alerts.load_state()
     for account in targets:
         try:
-            process_account(account, webhook_url, secret, test_account)
+            process_account(account, webhook_url, secret, test_account, state)
+        except TransientFetchError as exc:
+            if fetch_alerts.record_failure(state, f"x:{account}", exc):
+                print(f"@{account}: ERROR {exc}", file=sys.stderr)
+                errors.append(f"{account}: {exc}")
         except Exception as exc:
             print(f"@{account}: ERROR {exc}", file=sys.stderr)
             errors.append(f"{account}: {exc}")
+    fetch_alerts.save_state(state)
 
     if errors:
         print("X relay finished with errors: " + "; ".join(errors), file=sys.stderr)
