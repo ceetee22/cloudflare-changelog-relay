@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import html as html_lib
+import http.client
 import json
 import os
 import re
@@ -12,6 +13,9 @@ import urllib.error
 import urllib.request
 import xml.etree.ElementTree as ET
 from html.parser import HTMLParser
+
+import fetch_alerts
+from fetch_alerts import TransientFetchError
 
 FEED_URL = "https://developers.cloudflare.com/changelog/rss/index.xml"
 SEEN_PATH = "seen.txt"
@@ -58,8 +62,15 @@ def fetch_feed() -> list[dict]:
             "Accept": "application/rss+xml, application/xml, text/xml, */*",
         },
     )
-    with urllib.request.urlopen(req, timeout=30) as resp:
-        data = resp.read()
+    try:
+        with urllib.request.urlopen(req, timeout=30) as resp:
+            data = resp.read()
+    except urllib.error.HTTPError as exc:
+        if fetch_alerts.is_transient_status(exc.code):
+            raise TransientFetchError(f"changelog feed HTTP {exc.code}") from exc
+        raise
+    except (urllib.error.URLError, TimeoutError, OSError, http.client.HTTPException) as exc:
+        raise TransientFetchError(f"changelog feed network error: {exc}") from exc
     root = ET.fromstring(data)
     items: list[dict] = []
     for node in root.findall("./channel/item"):
@@ -142,7 +153,15 @@ def main() -> int:
     webhook_url = env_or_exit("WEBHOOK_URL")
     secret = env_or_exit("CF_WEBHOOK_SECRET")
 
-    items = fetch_feed()
+    state = fetch_alerts.load_state()
+    try:
+        items = fetch_feed()
+    except TransientFetchError as exc:
+        failed = fetch_alerts.record_failure(state, "changelog", exc)
+        fetch_alerts.save_state(state)
+        return 1 if failed else 0
+    fetch_alerts.record_success(state, "changelog")
+    fetch_alerts.save_state(state)
     if not items:
         print("Feed contained no items", file=sys.stderr)
         return 1

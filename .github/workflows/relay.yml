@@ -28,6 +28,17 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      # Consecutive fetch-failure state (fetch-state.json) is carried between runs
+      # in the Actions cache: each run saves under its own key, and the next run
+      # restores the newest one by prefix. It is not committed to the repo.
+      - name: Restore fetch-failure state
+        uses: actions/cache/restore@v4
+        with:
+          path: fetch-state.json
+          key: relay-fetch-state-v1-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            relay-fetch-state-v1-
+
       - name: Run changelog relay
         id: changelog
         env:
@@ -44,6 +55,13 @@ jobs:
           CF_WEBHOOK_SECRET: ${{ secrets.CF_WEBHOOK_SECRET }}
           TEST_X: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.test_x || '' }}
         run: python3 x_relay.py
+
+      - name: Save fetch-failure state
+        if: always() && !cancelled()
+        uses: actions/cache/save@v4
+        with:
+          path: fetch-state.json
+          key: relay-fetch-state-v1-${{ github.run_id }}-${{ github.run_attempt }}
 
       - name: Commit seen files if they changed
         if: always() && !cancelled()
