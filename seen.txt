@@ -1558,3 +1558,4 @@ https://developers.cloudflare.com/changelog/post/2026-11-27-sigv4-hmac-date-func
 https://developers.cloudflare.com/changelog/post/2026-11-27-parsed-response-cookies/
 https://developers.cloudflare.com/changelog/post/2026-11-27-multipart-inspection-fields/
 https://developers.cloudflare.com/changelog/post/2026-11-27-ip-asn-lists-cdn-phases/
+https://developers.cloudflare.com/changelog/post/2026-11-28-fetch-redirect-error/
