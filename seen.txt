@@ -1565,3 +1565,4 @@ https://developers.cloudflare.com/changelog/post/2026-11-30-warp-macos-ga/
 https://developers.cloudflare.com/changelog/post/2026-11-30-warp-windows-ga/
 https://developers.cloudflare.com/changelog/post/2026-11-30-warp-linux-ga/
 https://developers.cloudflare.com/changelog/post/2026-12-01-temporal-api/
+https://developers.cloudflare.com/changelog/post/2026-12-01-workerd-self-hosted-durable-objects/
