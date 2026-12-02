@@ -1570,3 +1570,4 @@ https://developers.cloudflare.com/changelog/post/2026-11-24-edge-alpn/
 https://developers.cloudflare.com/changelog/post/2026-12-01-r2-bandwidth-limit/
 https://developers.cloudflare.com/changelog/post/2026-12-02-turnstile-in-china/
 https://developers.cloudflare.com/changelog/post/2026-12-01-warp-windows-ga/
+https://developers.cloudflare.com/changelog/post/2026-12-01-waf-release/
