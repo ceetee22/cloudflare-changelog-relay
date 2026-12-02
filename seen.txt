@@ -1573,3 +1573,4 @@ https://developers.cloudflare.com/changelog/post/2026-12-01-warp-windows-ga/
 https://developers.cloudflare.com/changelog/post/2026-12-01-waf-release/
 https://developers.cloudflare.com/changelog/post/2026-12-01-unified-routing-rate-limiting/
 https://developers.cloudflare.com/changelog/post/2026-11-30-cmb-eu-analytics/
+https://developers.cloudflare.com/changelog/post/2026-12-02-multi-provider-routing/
