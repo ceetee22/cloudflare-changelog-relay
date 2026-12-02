@@ -1568,3 +1568,4 @@ https://developers.cloudflare.com/changelog/post/2026-12-01-temporal-api/
 https://developers.cloudflare.com/changelog/post/2026-12-01-workerd-self-hosted-durable-objects/
 https://developers.cloudflare.com/changelog/post/2026-11-24-edge-alpn/
 https://developers.cloudflare.com/changelog/post/2026-12-01-r2-bandwidth-limit/
+https://developers.cloudflare.com/changelog/post/2026-12-02-turnstile-in-china/
