@@ -1578,3 +1578,4 @@ https://developers.cloudflare.com/changelog/post/2026-12-02-static-route-redistr
 https://developers.cloudflare.com/changelog/post/2026-12-02-google-cloud-support/
 https://developers.cloudflare.com/changelog/post/2026-12-03-json-document-size-limit-increase/
 https://developers.cloudflare.com/changelog/post/2026-12-03-basin-catalog-object-rbac/
+https://developers.cloudflare.com/changelog/post/2026-12-03-disconnect-replicas-dashboard/
