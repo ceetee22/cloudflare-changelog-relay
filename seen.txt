@@ -1577,3 +1577,4 @@ https://developers.cloudflare.com/changelog/post/2026-12-02-multi-provider-routi
 https://developers.cloudflare.com/changelog/post/2026-12-02-static-route-redistribution/
 https://developers.cloudflare.com/changelog/post/2026-12-02-google-cloud-support/
 https://developers.cloudflare.com/changelog/post/2026-12-03-json-document-size-limit-increase/
+https://developers.cloudflare.com/changelog/post/2026-12-03-basin-catalog-object-rbac/
