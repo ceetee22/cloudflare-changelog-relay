@@ -1581,3 +1581,4 @@ https://developers.cloudflare.com/changelog/post/2026-12-03-basin-catalog-object
 https://developers.cloudflare.com/changelog/post/2026-12-03-disconnect-replicas-dashboard/
 https://developers.cloudflare.com/changelog/post/2026-12-02-stream-binding-clips-captions-tokens/
 https://developers.cloudflare.com/changelog/post/2026-12-03-event-subscriptions/
+https://developers.cloudflare.com/changelog/post/2026-12-03-workerd-self-hosted-durable-objects/
