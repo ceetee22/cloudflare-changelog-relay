@@ -1579,3 +1579,5 @@ https://developers.cloudflare.com/changelog/post/2026-12-02-google-cloud-support
 https://developers.cloudflare.com/changelog/post/2026-12-03-json-document-size-limit-increase/
 https://developers.cloudflare.com/changelog/post/2026-12-03-basin-catalog-object-rbac/
 https://developers.cloudflare.com/changelog/post/2026-12-03-disconnect-replicas-dashboard/
+https://developers.cloudflare.com/changelog/post/2026-12-02-stream-binding-clips-captions-tokens/
+https://developers.cloudflare.com/changelog/post/2026-12-03-event-subscriptions/
