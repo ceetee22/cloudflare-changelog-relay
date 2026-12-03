@@ -1575,3 +1575,4 @@ https://developers.cloudflare.com/changelog/post/2026-12-01-unified-routing-rate
 https://developers.cloudflare.com/changelog/post/2026-11-30-cmb-eu-analytics/
 https://developers.cloudflare.com/changelog/post/2026-12-02-multi-provider-routing/
 https://developers.cloudflare.com/changelog/post/2026-12-02-static-route-redistribution/
+https://developers.cloudflare.com/changelog/post/2026-12-02-google-cloud-support/
