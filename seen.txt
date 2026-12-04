@@ -1584,3 +1584,4 @@ https://developers.cloudflare.com/changelog/post/2026-12-03-event-subscriptions/
 https://developers.cloudflare.com/changelog/post/2026-12-03-workerd-self-hosted-durable-objects/
 https://developers.cloudflare.com/changelog/post/2026-12-03-self-serve-user-recovery/
 https://developers.cloudflare.com/changelog/post/2026-12-04-consume-latency/
+https://developers.cloudflare.com/changelog/post/2026-12-04-policies/
