@@ -1585,3 +1585,4 @@ https://developers.cloudflare.com/changelog/post/2026-12-03-workerd-self-hosted-
 https://developers.cloudflare.com/changelog/post/2026-12-03-self-serve-user-recovery/
 https://developers.cloudflare.com/changelog/post/2026-12-04-consume-latency/
 https://developers.cloudflare.com/changelog/post/2026-12-04-policies/
+https://developers.cloudflare.com/changelog/post/2026-12-04-kitesurf-updates/
