@@ -1586,3 +1586,5 @@ https://developers.cloudflare.com/changelog/post/2026-12-03-self-serve-user-reco
 https://developers.cloudflare.com/changelog/post/2026-12-04-consume-latency/
 https://developers.cloudflare.com/changelog/post/2026-12-04-policies/
 https://developers.cloudflare.com/changelog/post/2026-12-04-kitesurf-updates/
+https://developers.cloudflare.com/changelog/post/2026-12-07-basin-sql-query-latency-improvements/
+https://developers.cloudflare.com/changelog/post/2026-12-07-learned-schema-analytics/
