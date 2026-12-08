@@ -1590,3 +1590,5 @@ https://developers.cloudflare.com/changelog/post/2026-12-07-basin-sql-query-late
 https://developers.cloudflare.com/changelog/post/2026-12-07-learned-schema-analytics/
 https://developers.cloudflare.com/changelog/post/2026-12-08-r2-pricing-update/
 https://developers.cloudflare.com/changelog/post/2026-12-08-pi-harness-pi-1-8/
+https://developers.cloudflare.com/changelog/post/2026-12-07-r2-legacy-custom-domain-routes-deprecated/
+https://developers.cloudflare.com/changelog/post/2026-12-08-shallow-fork/
