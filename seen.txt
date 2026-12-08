@@ -1589,3 +1589,4 @@ https://developers.cloudflare.com/changelog/post/2026-12-04-kitesurf-updates/
 https://developers.cloudflare.com/changelog/post/2026-12-07-basin-sql-query-latency-improvements/
 https://developers.cloudflare.com/changelog/post/2026-12-07-learned-schema-analytics/
 https://developers.cloudflare.com/changelog/post/2026-12-08-r2-pricing-update/
+https://developers.cloudflare.com/changelog/post/2026-12-08-pi-harness-pi-1-8/
