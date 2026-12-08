@@ -1594,3 +1594,4 @@ https://developers.cloudflare.com/changelog/post/2026-12-07-r2-legacy-custom-dom
 https://developers.cloudflare.com/changelog/post/2026-12-08-shallow-fork/
 https://developers.cloudflare.com/changelog/post/2026-12-08-device-attribute-selectors/
 https://developers.cloudflare.com/changelog/post/2026-12-08-ai-security-for-apps-prompt-injection-detection/
+https://developers.cloudflare.com/changelog/post/2026-12-08-general-availability/
