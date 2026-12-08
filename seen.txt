@@ -1596,3 +1596,4 @@ https://developers.cloudflare.com/changelog/post/2026-12-08-device-attribute-sel
 https://developers.cloudflare.com/changelog/post/2026-12-08-ai-security-for-apps-prompt-injection-detection/
 https://developers.cloudflare.com/changelog/post/2026-12-08-general-availability/
 https://developers.cloudflare.com/changelog/post/2026-12-08-new-api-docs/
+https://developers.cloudflare.com/changelog/post/2026-12-08-shell-without-ssh-keys/
