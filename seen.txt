@@ -1602,3 +1602,5 @@ https://developers.cloudflare.com/changelog/post/2026-12-09-real-user-monitoring
 https://developers.cloudflare.com/changelog/post/2026-12-09-security-center-terraform/
 https://developers.cloudflare.com/changelog/post/2026-12-09-createai-clef-decisions/
 https://developers.cloudflare.com/changelog/post/2026-12-09-access-public-path-overrides/
+https://developers.cloudflare.com/changelog/post/2026-12-09-waf-release/
+https://developers.cloudflare.com/changelog/post/2026-12-09-emergency-waf-release/
