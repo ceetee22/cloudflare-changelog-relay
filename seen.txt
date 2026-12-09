@@ -1600,3 +1600,4 @@ https://developers.cloudflare.com/changelog/post/2026-12-08-shell-without-ssh-ke
 https://developers.cloudflare.com/changelog/post/2026-12-08-manage-snapshots/
 https://developers.cloudflare.com/changelog/post/2026-12-09-real-user-monitoring-in-zaraz/
 https://developers.cloudflare.com/changelog/post/2026-12-09-security-center-terraform/
+https://developers.cloudflare.com/changelog/post/2026-12-09-createai-clef-decisions/
