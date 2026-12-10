@@ -1609,3 +1609,4 @@ https://developers.cloudflare.com/changelog/post/2026-12-09-traffic-profiles/
 https://developers.cloudflare.com/changelog/post/2026-12-08-emergency-waf-release/
 https://developers.cloudflare.com/changelog/post/2026-12-09-br-quick-actions-validation/
 https://developers.cloudflare.com/changelog/post/2026-12-10-radar-zero-wire-cve-insights/
+https://developers.cloudflare.com/changelog/post/2026-12-10-artifacts-ga/
