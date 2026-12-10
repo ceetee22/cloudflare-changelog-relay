@@ -1610,3 +1610,4 @@ https://developers.cloudflare.com/changelog/post/2026-12-08-emergency-waf-releas
 https://developers.cloudflare.com/changelog/post/2026-12-09-br-quick-actions-validation/
 https://developers.cloudflare.com/changelog/post/2026-12-10-radar-zero-wire-cve-insights/
 https://developers.cloudflare.com/changelog/post/2026-12-10-artifacts-ga/
+https://developers.cloudflare.com/changelog/post/2026-12-10-policy-spend-alerts/
