@@ -1618,3 +1618,4 @@ https://developers.cloudflare.com/changelog/post/2026-12-11-search-for-agents-ap
 https://developers.cloudflare.com/changelog/post/2026-12-11-tls-client-key-exchange-group/
 https://developers.cloudflare.com/changelog/post/2026-12-10-self-serve-recovery-domain-verification/
 https://developers.cloudflare.com/changelog/post/2026-12-11-clef-2-workers-ai/
+https://developers.cloudflare.com/changelog/post/2026-12-11-emergency-waf-release/
