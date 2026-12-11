@@ -40,6 +40,11 @@ MAX_POSTS = 5
 # older than this, even if it is not in the seen file yet.
 MAX_AGE_SECONDS = 48 * 60 * 60
 TIMEOUT = 30
+# Per fxtwitter URL: few, short retries and a shorter timeout, so a run where
+# every source fails stays around a minute for all accounts.
+FETCH_ATTEMPTS = 2
+FETCH_BACKOFF_SECONDS = 2
+FETCH_TIMEOUT = 10
 
 
 def now() -> float:
@@ -57,26 +62,39 @@ def warn(message: str) -> None:
     print(f"::warning::{message}", flush=True)
 
 
-def timeline_url(handle: str) -> str:
+def profile_base(handle: str) -> str:
     user_id = USER_IDS.get(handle.lower())
-    if user_id:
-        return f"https://api.fxtwitter.com/2/profile/id:{user_id}/statuses?count=20&with_replies=1"
-    return f"https://api.fxtwitter.com/2/profile/{urllib.parse.quote(handle)}/statuses?count=20"
+    segment = f"id:{user_id}" if user_id else urllib.parse.quote(handle)
+    return f"https://api.fxtwitter.com/2/profile/{segment}"
 
 
-def fetch_timeline(handle: str) -> list[dict]:
-    url = timeline_url(handle)
+def timeline_url(handle: str) -> str:
+    if USER_IDS.get(handle.lower()):
+        return profile_base(handle) + "/statuses?count=20&with_replies=1"
+    return profile_base(handle) + "/statuses?count=20"
+
+
+def media_url(handle: str) -> str:
+    return profile_base(handle) + "/media"
+
+
+def timeline_sources(handle: str) -> list[tuple[str, str]]:
+    """Ordered (label, url) fallback chain. The full timeline is preferred; FxEmbed's UserTweets
+    timeline often 500s upstream (issue #2850) while the media timeline keeps working."""
+    return [("timeline", timeline_url(handle)), ("media", media_url(handle))]
+
+
+def fetch_results(url: str, handle: str, label: str) -> list[dict]:
+    """GET one fxtwitter URL with FETCH_ATTEMPTS tries; return its results list or raise."""
     last_error: Exception | None = None
-    for attempt in range(1, 5):
-        req = urllib.request.Request(
-            url,
-            headers={
-                "User-Agent": USER_AGENT,
-                "Accept": "application/json",
-            },
-        )
+    for attempt in range(1, FETCH_ATTEMPTS + 1):
+        where = f"@{handle} {label} (attempt {attempt}/{FETCH_ATTEMPTS})"
+        if attempt > 1:
+            print(f"@{handle}: fxtwitter {label} retrying in {FETCH_BACKOFF_SECONDS}s", file=sys.stderr)
+            time.sleep(FETCH_BACKOFF_SECONDS)
+        req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept": "application/json"})
         try:
-            with urllib.request.urlopen(req, timeout=TIMEOUT) as resp:
+            with urllib.request.urlopen(req, timeout=FETCH_TIMEOUT) as resp:
                 body = resp.read()
                 status = int(resp.status)
         except urllib.error.HTTPError as exc:
@@ -86,40 +104,54 @@ def fetch_timeline(handle: str) -> list[dict]:
                 err_body = ""
             transient = fetch_alerts.is_transient_status(exc.code)
             last_error = (TransientFetchError if transient else RuntimeError)(
-                f"fxtwitter HTTP {exc.code} for @{handle} (attempt {attempt}/4): {err_body}"
+                f"fxtwitter HTTP {exc.code} for {where}: {err_body}"
             )
-            if not transient or attempt == 4:
+            if not transient:
                 raise last_error from exc
-            wait = 3 * attempt
-            print(f"@{handle}: fxtwitter HTTP {exc.code}, retrying in {wait}s", file=sys.stderr)
-            time.sleep(wait)
             continue
         except (urllib.error.URLError, TimeoutError, OSError, http.client.HTTPException) as exc:
-            last_error = TransientFetchError(f"fxtwitter network error for @{handle} (attempt {attempt}/4): {exc}")
-            if attempt == 4:
-                raise last_error from exc
-            wait = 3 * attempt
-            print(f"@{handle}: fxtwitter network error, retrying in {wait}s", file=sys.stderr)
-            time.sleep(wait)
+            last_error = TransientFetchError(f"fxtwitter network error for {where}: {exc}")
             continue
         if status != 200:
-            last_error = (TransientFetchError if fetch_alerts.is_transient_status(status) else RuntimeError)(
-                f"fxtwitter HTTP {status} for @{handle}"
-            )
-            if attempt == 4:
+            transient = fetch_alerts.is_transient_status(status)
+            last_error = (TransientFetchError if transient else RuntimeError)(f"fxtwitter HTTP {status} for {where}")
+            if not transient:
                 raise last_error
-            time.sleep(3 * attempt)
             continue
-        data = json.loads(body.decode("utf-8"))
-        if data.get("code") not in (None, 200):
-            code = data.get("code")
+        try:
+            data = json.loads(body.decode("utf-8"))
+        except ValueError as exc:
+            raise TransientFetchError(f"fxtwitter returned invalid JSON for {where}") from exc
+        code = data.get("code") if isinstance(data, dict) else None
+        if code not in (None, 200):
             transient = isinstance(code, int) and fetch_alerts.is_transient_status(code)
-            raise (TransientFetchError if transient else RuntimeError)(f"fxtwitter code={data.get('code')} for @{handle}")
-        results = data.get("results") or []
+            raise (TransientFetchError if transient else RuntimeError)(f"fxtwitter code={code} for {where}")
+        results = data.get("results") if isinstance(data, dict) else None
         if not isinstance(results, list):
-            raise RuntimeError(f"fxtwitter returned no results list for @{handle}")
+            raise TransientFetchError(f"fxtwitter returned no results list for {where}")
         return results
-    raise last_error or RuntimeError(f"fxtwitter failed for @{handle}")
+    raise last_error or TransientFetchError(f"fxtwitter failed for @{handle} {label}")
+
+
+def fetch_timeline(handle: str) -> list[dict]:
+    """Return items from the first source in timeline_sources() that answers 200 with a results list
+    (an empty list counts). If every source fails, raise: transient if any source failed transiently."""
+    errors: list[Exception] = []
+    for label, url in timeline_sources(handle):
+        try:
+            results = fetch_results(url, handle, label)
+        except Exception as exc:
+            errors.append(exc)
+            print(f"@{handle}: fxtwitter {label} failed: {exc}", file=sys.stderr)
+            continue
+        if errors:
+            warn(
+                f"X relay: @{handle}: fxtwitter full timeline is down ({errors[0]}); relaying media posts only. "
+                "Non-media posts stay unseen and are picked up when the full timeline recovers (48h limit)."
+            )
+        return results
+    transient = any(isinstance(exc, TransientFetchError) for exc in errors)
+    raise (TransientFetchError if transient else RuntimeError)("; ".join(str(exc) for exc in errors))
 
 
 def is_original_or_quote(item: dict, handle: str) -> bool:

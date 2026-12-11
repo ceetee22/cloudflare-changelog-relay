@@ -89,6 +89,8 @@ class FakeNet:
 
     def __init__(self) -> None:
         self.x: dict[str, object] = {}
+        # /media fallback per account; an account missing here behaves exactly like its self.x entry.
+        self.x_media: dict[str, object] = {}
         self.feed: object = FEED_XML
         self.webhook_status = 200
         self.webhook_error: BaseException | None = None
@@ -110,12 +112,19 @@ class FakeNet:
             self.fetches.append("changelog")
             return self._serve(url, self.feed, lambda b: b)
         if url.startswith(FX_PREFIX):
-            # New form: id:<numeric id>/statuses?count=20&with_replies=1 ; fallback: <handle>/statuses?count=20
-            segment = url[len(FX_PREFIX):].split("/")[0]
+            # Primary: id:<numeric id>/statuses?count=20&with_replies=1 (or <handle>/statuses?count=20)
+            # Fallback: id:<numeric id>/media (or <handle>/media)
+            segment, _, rest = url[len(FX_PREFIX):].partition("/")
             account = ID_TO_HANDLE[segment[3:]] if segment.startswith("id:") else segment
-            self.fetches.append(account)
             self.fetch_urls.append(url)
-            return self._serve(url, self.x[account], lambda items: json.dumps({"code": 200, "results": items}).encode())
+            encode = lambda items: json.dumps({"code": 200, "results": items}).encode()  # noqa: E731
+            if rest == "media":
+                self.fetches.append(f"{account}:media")
+                return self._serve(url, self.x_media.get(account, self.x[account]), encode)
+            if not rest.startswith("statuses?"):
+                raise AssertionError(f"unexpected fxtwitter path in test: {url}")
+            self.fetches.append(account)
+            return self._serve(url, self.x[account], encode)
         raise AssertionError(f"unexpected network call in test: {url}")
 
     @staticmethod
@@ -136,7 +145,8 @@ class RelayTestCase(unittest.TestCase):
         self.addCleanup(self._cleanup)
         self.net = FakeNet()
         self.clock = T0
-        self.env = {"WEBHOOK_URL": FAKE_WEBHOOK, "CF_WEBHOOK_SECRET": FAKE_SECRET, "TEST_X": "", "TEST_MODE": ""}
+        self.sleeps: list[float] = []
+        self.env ={"WEBHOOK_URL": FAKE_WEBHOOK, "CF_WEBHOOK_SECRET": FAKE_SECRET, "TEST_X": "", "TEST_MODE": ""}
         # Existing seen state: every account has seen ids "2" and "1"; the changelog has seen "old".
         for account in x_relay.ACCOUNTS:
             self.write(x_relay.seen_path(account), "2\n1\n")
@@ -174,7 +184,7 @@ class RelayTestCase(unittest.TestCase):
                 if name not in env:
                     os.environ.pop(name, None)
             stack.enter_context(mock.patch("urllib.request.urlopen", self.net.urlopen))
-            stack.enter_context(mock.patch("time.sleep", lambda s: None))
+            stack.enter_context(mock.patch("time.sleep", self.sleeps.append))
             stack.enter_context(mock.patch.object(fetch_alerts, "now", lambda: self.clock))
             stack.enter_context(mock.patch.object(x_relay, "now", lambda: self.clock))
             stack.enter_context(mock.patch.object(sys, "argv", [module.__name__]))
@@ -215,6 +225,106 @@ class XFetchUrlTests(RelayTestCase):
         with mock.patch.dict(x_relay.USER_IDS, {}, clear=True):
             self.run_main(x_relay)
         self.assertEqual(self.net.fetch_urls[0], FX_PREFIX + "cloudflare/statuses?count=20")
+
+
+class XMediaFallbackTests(RelayTestCase):
+    """fxtwitter's full timeline 500s upstream (FxEmbed #2850); /media is the fallback source."""
+
+    MEDIA_ONLY = "relaying media posts only"
+
+    def test_primary_ok_never_fetches_media(self):
+        self.net.x_media = {a: AssertionError("media must not be fetched") for a in x_relay.ACCOUNTS}
+        self.net.x["poteto"] = []  # an empty results list from the primary is still a success
+        code, logs = self.run_main(x_relay)
+        self.assertEqual(code, 0, logs)
+        self.assertEqual(self.net.fetches, list(x_relay.ACCOUNTS))
+        self.assertFalse(any("/media" in url for url in self.net.fetch_urls))
+        self.assertNotIn("::warning::", logs)
+        self.assertEqual(self.sleeps, [])
+
+    def test_primary_500_falls_back_to_media_and_relays(self):
+        self.net.x["cloudflare"] = 500
+        self.net.x_media["cloudflare"] = [
+            tweet("cloudflare", "60", 5),  # original with media: relayed
+            tweet("cloudflare", "61", 6, replying_to={"screen_name": "someone"}),  # reply with media: dropped
+            tweet("cloudflare", "62", 50 * 60),  # older than 48h: skipped
+            tweet("cloudflare", "2", 20),  # already seen
+        ]
+        code, logs = self.run_main(x_relay)
+        self.assertEqual(code, 0, logs)
+        self.assertEqual([p["id"] for p in self.net.posts], ["60"])
+        self.assertEqual(self.read("seen-x-cloudflare.txt"), "2\n1\n60\n")
+        self.assertEqual(self.net.fetches.count("cloudflare"), 2)
+        self.assertEqual(self.net.fetches.count("cloudflare:media"), 1)
+        media_url = self.net.fetch_urls[self.net.fetches.index("cloudflare:media")]
+        self.assertEqual(media_url, FX_PREFIX + "id:32499999/media")
+        warnings = [line for line in logs.splitlines() if line.startswith("::warning::")]
+        self.assertEqual(len(warnings), 1, logs)
+        self.assertIn("@cloudflare: fxtwitter full timeline is down", warnings[0])
+        self.assertIn(self.MEDIA_ONLY, warnings[0])
+        self.assertNotIn("http", warnings[0])
+        self.assertNotIn(X_WARNING, logs)  # a successful fallback is not an account error
+        # Other accounts used their primary timeline as usual.
+        self.assertNotIn("poteto:media", self.net.fetches)
+        self.assertEqual(self.sleeps, [x_relay.FETCH_BACKOFF_SECONDS])
+
+    def test_network_error_falls_back_to_media(self):
+        self.net.x["mattyp"] = urllib.error.URLError("connection reset")
+        self.net.x_media["mattyp"] = [tweet("mattyp", "70", 3)]
+        code, logs = self.run_main(x_relay)
+        self.assertEqual(code, 0, logs)
+        self.assertEqual([p["id"] for p in self.net.posts], ["70"])
+        self.assertIn("@mattyp: fxtwitter full timeline is down", logs)
+
+    def test_primary_200_without_results_list_falls_back(self):
+        real_urlopen = self.net.urlopen
+
+        def no_results(req, timeout=None):
+            if req.full_url == x_relay.timeline_url("poteto"):
+                self.net.fetches.append("poteto")
+                return FakeResponse(b'{"code":200}')
+            return real_urlopen(req, timeout)
+
+        self.net.urlopen = no_results
+        self.net.x_media["poteto"] = [tweet("poteto", "80", 3)]
+        code, logs = self.run_main(x_relay)
+        self.assertEqual(code, 0, logs)
+        self.assertEqual([p["id"] for p in self.net.posts], ["80"])
+        self.assertIn(self.MEDIA_ONLY, logs)
+
+    def test_media_only_first_run_still_seeds(self):
+        os.remove(x_relay.seen_path("poteto"))
+        self.net.x["poteto"] = 500
+        self.net.x_media["poteto"] = [tweet("poteto", "90", 1), tweet("poteto", "91", 2)]
+        code, logs = self.run_main(x_relay)
+        self.assertEqual(code, 0, logs)
+        self.assertEqual(self.net.posts, [])
+        self.assertIn("@poteto: first run, seeded 2 items", logs)
+        self.assertEqual(self.read("seen-x-poteto.txt"), "90\n91\n")
+
+    def test_both_fail_warns_returns_0_and_marks_nothing(self):
+        before = self.seen_files()
+        self.net.x["cloudflare"] = 500
+        self.net.x_media["cloudflare"] = 503
+        code, logs = self.run_main(x_relay)
+        self.assertEqual(code, 0, logs)
+        self.assertIn(f"{X_WARNING}@cloudflare: transient fetch failure: fxtwitter HTTP 500", logs)
+        self.assertIn("HTTP 503 for @cloudflare media", logs)
+        self.assertNotIn(self.MEDIA_ONLY, logs)
+        self.assertEqual(self.seen_files(), before)
+        self.assertEqual(self.net.posts, [])
+        self.assertEqual(self.net.fetches.count("cloudflare"), 2)
+        self.assertEqual(self.net.fetches.count("cloudflare:media"), 2)
+        self.assertEqual(self.sleeps, [x_relay.FETCH_BACKOFF_SECONDS] * 2)
+
+    def test_all_accounts_failing_stays_within_time_budget(self):
+        for account in x_relay.ACCOUNTS:
+            self.net.x[account] = 500
+        code, logs = self.run_main(x_relay)
+        self.assertEqual(code, 0, logs)
+        self.assertEqual(len(self.net.fetch_urls), len(x_relay.ACCOUNTS) * 2 * x_relay.FETCH_ATTEMPTS)
+        self.assertLessEqual(sum(self.sleeps), 15)
+        self.assertEqual(self.seen_files(), {a: "2\n1\n" for a in x_relay.ACCOUNTS})
 
 
 class XTimelineParsingTests(RelayTestCase):
@@ -314,8 +424,10 @@ class XFailureTests(RelayTestCase):
                 self.net.x["poteto"] = behaviour
                 code, logs = self.run_main(x_relay)
                 self.assert_warned_and_unchanged(code, logs, "poteto", "transient fetch failure", before)
-                self.assertEqual(self.net.fetches.count("poteto"), 4)  # in-run retries still happen
+                self.assertEqual(self.net.fetches.count("poteto"), 2)  # 2 attempts on the timeline
+                self.assertEqual(self.net.fetches.count("poteto:media"), 2)  # then 2 on the media fallback
                 self.assertEqual(self.net.fetches.count("mattyp"), 1)  # other accounts still run
+                self.assertNotIn("relaying media posts only", logs)
         self.assertEqual(self.net.posts, [])
 
     def test_e_non_transient_http_error_warns_without_retry(self):
@@ -324,6 +436,7 @@ class XFailureTests(RelayTestCase):
         code, logs = self.run_main(x_relay)
         self.assert_warned_and_unchanged(code, logs, "cloudflare", "error: fxtwitter HTTP 403", before)
         self.assertEqual(self.net.fetches.count("cloudflare"), 1)
+        self.assertEqual(self.net.fetches.count("cloudflare:media"), 1)
 
     def test_e_failing_for_hours_never_fails_and_uses_no_alert_state(self):
         self.net.x["mattyp"] = 404
