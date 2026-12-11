@@ -1616,3 +1616,4 @@ https://developers.cloudflare.com/changelog/post/2026-12-11-one-generated-captio
 https://developers.cloudflare.com/changelog/post/2026-12-11-fast-preview/
 https://developers.cloudflare.com/changelog/post/2026-12-11-search-for-agents-api/
 https://developers.cloudflare.com/changelog/post/2026-12-11-tls-client-key-exchange-group/
+https://developers.cloudflare.com/changelog/post/2026-12-10-self-serve-recovery-domain-verification/
