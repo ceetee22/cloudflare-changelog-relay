@@ -1,43 +1,71 @@
 #!/usr/bin/env python3
-"""Relay new original X posts from selected accounts to a webhook."""
+"""Relay new original X posts from selected accounts to a webhook.
+
+X problems (fetch errors, webhook errors, unexpected exceptions, missing env)
+are reported as GitHub ::warning:: annotations and never fail the job; items
+that were not delivered stay out of the seen files so they retry next run.
+"""
 
 from __future__ import annotations
 
 import http.client
 import json
 import os
+import re
 import sys
-import urllib.error
-import urllib.request
 import time
-from datetime import datetime
+import urllib.error
+import urllib.parse
+import urllib.request
+from datetime import datetime, timezone
 
 import fetch_alerts
 from fetch_alerts import TransientFetchError
 
 ACCOUNTS = ("cloudflare", "poteto", "mattyp")
+# FxEmbed's handle-based timeline (/2/profile/<handle>/statuses) is broken
+# upstream (FxEmbed issue #2850) and handle lookups 404, so timelines are read
+# by numeric user id. Handles without an id fall back to the old handle URL.
+USER_IDS = {
+    "cloudflare": "32499999",
+    "poteto": "2832427459",
+    "mattyp": "1518984544421965824",
+}
 USER_AGENT = (
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
     "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
 )
 MAX_POSTS = 5
+# The with_replies timeline is broader than the old one, so never relay a post
+# older than this, even if it is not in the seen file yet.
+MAX_AGE_SECONDS = 48 * 60 * 60
 TIMEOUT = 30
+
+
+def now() -> float:
+    return time.time()
 
 
 def seen_path(account: str) -> str:
     return f"seen-x-{account}.txt"
 
 
-def env_or_exit(name: str) -> str:
-    value = os.environ.get(name, "")
-    if not value:
-        print(f"Missing required environment variable: {name}", file=sys.stderr)
-        sys.exit(1)
-    return value
+def warn(message: str) -> None:
+    """Print a GitHub ::warning:: annotation with URLs removed and newlines escaped."""
+    message = re.sub(r"https?://\S+", "<url>", str(message))
+    message = message.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+    print(f"::warning::{message}", flush=True)
+
+
+def timeline_url(handle: str) -> str:
+    user_id = USER_IDS.get(handle.lower())
+    if user_id:
+        return f"https://api.fxtwitter.com/2/profile/id:{user_id}/statuses?count=20&with_replies=1"
+    return f"https://api.fxtwitter.com/2/profile/{urllib.parse.quote(handle)}/statuses?count=20"
 
 
 def fetch_timeline(handle: str) -> list[dict]:
-    url = f"https://api.fxtwitter.com/2/profile/{handle}/statuses?count=20"
+    url = timeline_url(handle)
     last_error: Exception | None = None
     for attempt in range(1, 5):
         req = urllib.request.Request(
@@ -95,7 +123,8 @@ def fetch_timeline(handle: str) -> list[dict]:
 
 
 def is_original_or_quote(item: dict, handle: str) -> bool:
-    """Keep original posts and quote posts. Drop replies (including self-replies) and plain reposts."""
+    """Keep original posts and quote posts. Drop replies (including self-replies), plain reposts,
+    and other people's posts (the with_replies timeline includes conversation context)."""
     author = ((item.get("author") or {}).get("screen_name") or "").lstrip("@")
     if author.lower() != handle.lower():
         return False
@@ -106,17 +135,34 @@ def is_original_or_quote(item: dict, handle: str) -> bool:
     return True
 
 
-def created_sort_key(item: dict) -> tuple:
+def item_timestamp(item: dict) -> float | None:
+    """Unix time of a post from created_timestamp, else parsed created_at; None if unknown."""
     ts = item.get("created_timestamp")
-    if isinstance(ts, (int, float)):
-        return (0, float(ts))
+    if isinstance(ts, (int, float)) and not isinstance(ts, bool):
+        return float(ts)
     created = item.get("created_at") or ""
     for fmt in ("%a %b %d %H:%M:%S %z %Y", "%Y-%m-%dT%H:%M:%S.%fZ", "%Y-%m-%dT%H:%M:%SZ"):
         try:
-            return (0, datetime.strptime(created, fmt).timestamp())
+            parsed = datetime.strptime(created, fmt)
         except ValueError:
             continue
-    return (1, created)
+        if parsed.tzinfo is None:
+            parsed = parsed.replace(tzinfo=timezone.utc)
+        return parsed.timestamp()
+    return None
+
+
+def created_sort_key(item: dict) -> tuple:
+    ts = item_timestamp(item)
+    if ts is not None:
+        return (0, ts)
+    return (1, item.get("created_at") or "")
+
+
+def is_recent(item: dict, current: float) -> bool:
+    """False only for posts known to be older than MAX_AGE_SECONDS; unknown age is kept."""
+    ts = item_timestamp(item)
+    return ts is None or current - ts <= MAX_AGE_SECONDS
 
 
 def to_payload(item: dict, account: str) -> dict:
@@ -188,15 +234,8 @@ def post_item(payload: dict, webhook_url: str, secret: str) -> int:
         return int(exc.code)
 
 
-def process_account(
-    account: str,
-    webhook_url: str,
-    secret: str,
-    test_account: str,
-    state: dict,
-) -> None:
+def process_account(account: str, webhook_url: str, secret: str, test_account: str) -> None:
     items = fetch_timeline(account)
-    fetch_alerts.record_success(state, f"x:{account}")
     print(f"@{account}: fetched {len(items)} timeline items")
     ids = [str(item.get("id") or "") for item in items if item.get("id")]
     path = seen_path(account)
@@ -225,7 +264,12 @@ def process_account(
         append_seen(path, existing, [payload["id"]] + ids)
         return
 
-    new_items = [item for item in keep if str(item.get("id")) not in seen]
+    unseen = [item for item in keep if str(item.get("id")) not in seen]
+    current = now()
+    new_items = [item for item in unseen if is_recent(item, current)]
+    stale = len(unseen) - len(new_items)
+    if stale:
+        print(f"@{account}: skipping {stale} unseen post(s) older than {MAX_AGE_SECONDS // 3600}h")
     new_items.sort(key=created_sort_key)
     if not new_items:
         print(f"@{account}: no new original posts")
@@ -239,47 +283,57 @@ def process_account(
     existing = read_order(path)
     newly_seen: list[str] = []
     failed = None
-    for item in to_post:
-        payload = to_payload(item, account)
-        status = post_item(payload, webhook_url, secret)
-        print(f"POST status={status} account={account} id={payload['id']} text={payload['text'][:80]!r}")
-        if 200 <= status < 300:
-            newly_seen.append(payload["id"])
-        else:
-            failed = status
-            break
-    if newly_seen:
-        append_seen(path, existing, newly_seen)
+    try:
+        for item in to_post:
+            payload = to_payload(item, account)
+            status = post_item(payload, webhook_url, secret)
+            print(f"POST status={status} account={account} id={payload['id']} text={payload['text'][:80]!r}")
+            if 200 <= status < 300:
+                newly_seen.append(payload["id"])
+            else:
+                failed = status
+                break
+    finally:
+        # Record what was delivered even if a later POST raised; the rest stay unseen and retry next run.
+        if newly_seen:
+            append_seen(path, existing, newly_seen)
     if failed is not None:
         raise RuntimeError(f"Webhook POST failed with status {failed} for @{account}")
 
 
-def main() -> int:
-    webhook_url = env_or_exit("WEBHOOK_URL")
-    secret = env_or_exit("CF_WEBHOOK_SECRET")
+def run() -> list[str]:
+    """Relay every account. Return per-account error messages (empty on success)."""
+    missing = [name for name in ("WEBHOOK_URL", "CF_WEBHOOK_SECRET") if not os.environ.get(name)]
+    if missing:
+        return [f"Missing required environment variable: {name}" for name in missing]
+    webhook_url = os.environ["WEBHOOK_URL"]
+    secret = os.environ["CF_WEBHOOK_SECRET"]
     test_account = (os.environ.get("TEST_X") or "").strip().lstrip("@").lower()
     if test_account and test_account not in ACCOUNTS:
-        print(f"Unknown TEST_X account: {test_account}", file=sys.stderr)
-        return 1
+        return [f"Unknown TEST_X account: {test_account}"]
 
     targets = (test_account,) if test_account else ACCOUNTS
     errors: list[str] = []
-    state = fetch_alerts.load_state()
     for account in targets:
         try:
-            process_account(account, webhook_url, secret, test_account, state)
-        except TransientFetchError as exc:
-            if fetch_alerts.record_failure(state, f"x:{account}", exc):
-                print(f"@{account}: ERROR {exc}", file=sys.stderr)
-                errors.append(f"{account}: {exc}")
+            process_account(account, webhook_url, secret, test_account)
         except Exception as exc:
-            print(f"@{account}: ERROR {exc}", file=sys.stderr)
-            errors.append(f"{account}: {exc}")
-    fetch_alerts.save_state(state)
+            kind = "transient fetch failure" if isinstance(exc, TransientFetchError) else "error"
+            message = str(exc).replace(webhook_url, "<webhook>").replace(secret, "<secret>")
+            errors.append(f"@{account}: {kind}: {message}")
+    return errors
 
+
+def main() -> int:
+    """Run the X relay. Problems become ::warning:: annotations; the X step never fails the job."""
+    try:
+        errors = run()
+    except Exception as exc:
+        errors = [f"unexpected error: {type(exc).__name__}"]
+    for error in errors:
+        warn(f"X relay (not failing the job): {error}")
     if errors:
-        print("X relay finished with errors: " + "; ".join(errors), file=sys.stderr)
-        return 1
+        print(f"X relay finished with {len(errors)} warning(s)")
     return 0
 
 

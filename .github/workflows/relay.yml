@@ -47,9 +47,12 @@ jobs:
           TEST_MODE: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.test || 'false' }}
         run: python3 relay.py
 
+      # X problems only warn: x_relay.py itself exits 0, and continue-on-error
+      # keeps any crash from failing the job.
       - name: Run X relay
         id: xrelay
         if: always() && !cancelled()
+        continue-on-error: true
         env:
           WEBHOOK_URL: https://api2.cursor.sh/automations/webhook/cb561017-4bec-5606-9668-3f2b71085fa7
           CF_WEBHOOK_SECRET: ${{ secrets.CF_WEBHOOK_SECRET }}
@@ -76,12 +79,15 @@ jobs:
             git push
           fi
 
-      - name: Fail the job if a relay step failed
+      - name: Fail the job if the changelog step failed
         if: always() && !cancelled()
         run: |
           changelog="${{ steps.changelog.outcome }}"
           xrelay="${{ steps.xrelay.outcome }}"
           echo "changelog=$changelog xrelay=$xrelay"
-          if [ "$changelog" != "success" ] || [ "$xrelay" != "success" ]; then
+          if [ "$xrelay" != "success" ]; then
+            echo "::warning::X relay step outcome was $xrelay (X failures do not fail the job)"
+          fi
+          if [ "$changelog" != "success" ]; then
             exit 1
           fi
