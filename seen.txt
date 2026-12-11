@@ -1614,3 +1614,4 @@ https://developers.cloudflare.com/changelog/post/2026-12-10-policy-spend-alerts/
 https://developers.cloudflare.com/changelog/post/2026-12-10-cws-proxy-0-3-0/
 https://developers.cloudflare.com/changelog/post/2026-12-11-one-generated-caption-per-video/
 https://developers.cloudflare.com/changelog/post/2026-12-11-fast-preview/
+https://developers.cloudflare.com/changelog/post/2026-12-11-search-for-agents-api/
