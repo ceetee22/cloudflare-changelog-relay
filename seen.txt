@@ -1625,3 +1625,4 @@ https://developers.cloudflare.com/changelog/post/2026-12-14-deepseek-v4.1-flash-
 https://developers.cloudflare.com/changelog/post/2026-12-11-organization-user-roles/
 https://developers.cloudflare.com/changelog/post/2026-12-14-lab-webgl/
 https://developers.cloudflare.com/changelog/post/2026-12-14-screen-watermarking/
+https://developers.cloudflare.com/changelog/post/2026-12-14-mcp-portals-skills/
