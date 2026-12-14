@@ -1624,3 +1624,4 @@ https://developers.cloudflare.com/changelog/post/2026-12-14-consume-read-through
 https://developers.cloudflare.com/changelog/post/2026-12-14-deepseek-v4.1-flash-1214-workers-ai/
 https://developers.cloudflare.com/changelog/post/2026-12-11-organization-user-roles/
 https://developers.cloudflare.com/changelog/post/2026-12-14-lab-webgl/
+https://developers.cloudflare.com/changelog/post/2026-12-14-screen-watermarking/
