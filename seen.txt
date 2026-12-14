@@ -1622,3 +1622,4 @@ https://developers.cloudflare.com/changelog/post/2026-12-11-emergency-waf-releas
 https://developers.cloudflare.com/changelog/post/2026-12-11-cloud-connector-aws-china/
 https://developers.cloudflare.com/changelog/post/2026-12-14-consume-read-throughput/
 https://developers.cloudflare.com/changelog/post/2026-12-14-deepseek-v4.1-flash-1214-workers-ai/
+https://developers.cloudflare.com/changelog/post/2026-12-11-organization-user-roles/
