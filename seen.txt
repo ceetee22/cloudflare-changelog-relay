@@ -1627,3 +1627,4 @@ https://developers.cloudflare.com/changelog/post/2026-12-14-lab-webgl/
 https://developers.cloudflare.com/changelog/post/2026-12-14-screen-watermarking/
 https://developers.cloudflare.com/changelog/post/2026-12-14-mcp-portals-skills/
 https://developers.cloudflare.com/changelog/post/2026-12-15-tls-client-key-exchange-group/
+https://developers.cloudflare.com/changelog/post/2026-12-15-automatic-statistics/
