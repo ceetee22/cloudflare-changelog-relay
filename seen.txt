@@ -1632,3 +1632,4 @@ https://developers.cloudflare.com/changelog/post/2026-12-15-custom-domains-rest-
 https://developers.cloudflare.com/changelog/post/2026-12-15-mcp-dcr-shared-callback-url/
 https://developers.cloudflare.com/changelog/post/2026-12-15-waf-release/
 https://developers.cloudflare.com/changelog/post/2026-12-16-inbound-udp/
+https://developers.cloudflare.com/changelog/post/2026-12-15-sync-durable-object-storage-spans/
