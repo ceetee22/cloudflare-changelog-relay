@@ -1636,3 +1636,4 @@ https://developers.cloudflare.com/changelog/post/2026-12-15-sync-durable-object-
 https://developers.cloudflare.com/changelog/post/2026-12-16-graphql-canonical-names/
 https://developers.cloudflare.com/changelog/post/2026-12-16-federated-credential-bindings/
 https://developers.cloudflare.com/changelog/post/2026-12-16-websocket-upgrade-filtering/
+https://developers.cloudflare.com/changelog/post/2026-12-16-new-workers-metrics-page/
