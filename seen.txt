@@ -1630,3 +1630,4 @@ https://developers.cloudflare.com/changelog/post/2026-12-15-tls-client-key-excha
 https://developers.cloudflare.com/changelog/post/2026-12-15-automatic-statistics/
 https://developers.cloudflare.com/changelog/post/2026-12-15-custom-domains-rest-api/
 https://developers.cloudflare.com/changelog/post/2026-12-15-mcp-dcr-shared-callback-url/
+https://developers.cloudflare.com/changelog/post/2026-12-15-waf-release/
