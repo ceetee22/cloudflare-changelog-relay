@@ -1642,3 +1642,4 @@ https://developers.cloudflare.com/changelog/post/2026-12-17-emergency-waf-releas
 https://developers.cloudflare.com/changelog/post/2026-12-17-edge-log-delivery-more-datasets/
 https://developers.cloudflare.com/changelog/post/2026-12-16-sip-dial-in/
 https://developers.cloudflare.com/changelog/post/2026-12-17-agent-tracing/
+https://developers.cloudflare.com/changelog/post/2026-12-17-pq-mldsa-certificates/
