@@ -1639,3 +1639,4 @@ https://developers.cloudflare.com/changelog/post/2026-12-16-websocket-upgrade-fi
 https://developers.cloudflare.com/changelog/post/2026-12-16-new-workers-metrics-page/
 https://developers.cloudflare.com/changelog/post/2026-12-17-artifacts-sdk/
 https://developers.cloudflare.com/changelog/post/2026-12-17-emergency-waf-release/
+https://developers.cloudflare.com/changelog/post/2026-12-17-edge-log-delivery-more-datasets/
