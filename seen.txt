@@ -1659,3 +1659,4 @@ https://developers.cloudflare.com/changelog/post/2026-12-18-access-oauth-device-
 https://developers.cloudflare.com/changelog/post/2026-12-18-service-token-limit-increase/
 https://developers.cloudflare.com/changelog/post/2026-12-18-exact-hostname-routes/
 https://developers.cloudflare.com/changelog/post/2026-12-18-hostname-targets/
+https://developers.cloudflare.com/changelog/post/2026-12-18-mcp-portals-ema/
