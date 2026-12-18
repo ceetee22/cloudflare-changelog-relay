@@ -1654,3 +1654,4 @@ https://developers.cloudflare.com/changelog/post/2026-12-18-oauth-permission-gra
 https://developers.cloudflare.com/changelog/post/2026-12-18-precursor-interstitial-analytics/
 https://developers.cloudflare.com/changelog/post/2026-12-18-disable-google-tag-gateway/
 https://developers.cloudflare.com/changelog/post/2026-12-18-gateway-scoped-tokens/
+https://developers.cloudflare.com/changelog/post/2026-12-10-ohttp-gateway-launch/
