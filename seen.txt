@@ -1652,3 +1652,4 @@ https://developers.cloudflare.com/changelog/post/2026-12-18-jwt-discovery/
 https://developers.cloudflare.com/changelog/post/2026-12-18-infrastructure-ssh-allowed-actions/
 https://developers.cloudflare.com/changelog/post/2026-12-18-oauth-permission-grants/
 https://developers.cloudflare.com/changelog/post/2026-12-18-precursor-interstitial-analytics/
+https://developers.cloudflare.com/changelog/post/2026-12-18-disable-google-tag-gateway/
