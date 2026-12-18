@@ -1653,3 +1653,4 @@ https://developers.cloudflare.com/changelog/post/2026-12-18-infrastructure-ssh-a
 https://developers.cloudflare.com/changelog/post/2026-12-18-oauth-permission-grants/
 https://developers.cloudflare.com/changelog/post/2026-12-18-precursor-interstitial-analytics/
 https://developers.cloudflare.com/changelog/post/2026-12-18-disable-google-tag-gateway/
+https://developers.cloudflare.com/changelog/post/2026-12-18-gateway-scoped-tokens/
