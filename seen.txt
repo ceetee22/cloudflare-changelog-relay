@@ -1646,3 +1646,5 @@ https://developers.cloudflare.com/changelog/post/2026-12-17-pq-mldsa-certificate
 https://developers.cloudflare.com/changelog/post/2026-12-18-anomaly-detection-retired/
 https://developers.cloudflare.com/changelog/post/2026-12-17-emergency-waf-release/#update-2026-12-17T23-59
 https://developers.cloudflare.com/changelog/post/2026-12-17-import-a-deployed-worker/
+https://developers.cloudflare.com/changelog/post/2026-12-17-arr-wan-to-wan/
+https://developers.cloudflare.com/changelog/post/2026-12-18-crawl-owned-zones/
