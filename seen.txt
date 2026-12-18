@@ -1649,3 +1649,4 @@ https://developers.cloudflare.com/changelog/post/2026-12-17-import-a-deployed-wo
 https://developers.cloudflare.com/changelog/post/2026-12-17-arr-wan-to-wan/
 https://developers.cloudflare.com/changelog/post/2026-12-18-crawl-owned-zones/
 https://developers.cloudflare.com/changelog/post/2026-12-18-jwt-discovery/
+https://developers.cloudflare.com/changelog/post/2026-12-18-infrastructure-ssh-allowed-actions/
