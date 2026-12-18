@@ -1662,3 +1662,5 @@ https://developers.cloudflare.com/changelog/post/2026-12-18-hostname-targets/
 https://developers.cloudflare.com/changelog/post/2026-12-18-mcp-portals-ema/
 https://developers.cloudflare.com/changelog/post/2026-12-18-regional-gateway-certificates/
 https://developers.cloudflare.com/changelog/post/2026-12-18-turn-credential-keys/
+https://developers.cloudflare.com/changelog/post/2026-12-18-emergency-waf-release/
+https://developers.cloudflare.com/changelog/post/2026-12-16-cache-reserve-storage-pricing/
