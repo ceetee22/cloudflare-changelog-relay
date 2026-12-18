@@ -1657,3 +1657,5 @@ https://developers.cloudflare.com/changelog/post/2026-12-18-gateway-scoped-token
 https://developers.cloudflare.com/changelog/post/2026-12-10-ohttp-gateway-launch/
 https://developers.cloudflare.com/changelog/post/2026-12-18-access-oauth-device-flow/
 https://developers.cloudflare.com/changelog/post/2026-12-18-service-token-limit-increase/
+https://developers.cloudflare.com/changelog/post/2026-12-18-exact-hostname-routes/
+https://developers.cloudflare.com/changelog/post/2026-12-18-hostname-targets/
