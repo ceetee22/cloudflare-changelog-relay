@@ -1644,3 +1644,4 @@ https://developers.cloudflare.com/changelog/post/2026-12-16-sip-dial-in/
 https://developers.cloudflare.com/changelog/post/2026-12-17-agent-tracing/
 https://developers.cloudflare.com/changelog/post/2026-12-17-pq-mldsa-certificates/
 https://developers.cloudflare.com/changelog/post/2026-12-18-anomaly-detection-retired/
+https://developers.cloudflare.com/changelog/post/2026-12-17-emergency-waf-release/#update-2026-12-17T23-59
