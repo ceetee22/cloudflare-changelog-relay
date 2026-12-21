@@ -1669,3 +1669,5 @@ https://developers.cloudflare.com/changelog/post/2026-12-18-cws-proxy-0-4-0/
 https://developers.cloudflare.com/changelog/post/2026-12-21-sql-account-scoped-endpoints/
 https://developers.cloudflare.com/changelog/post/2026-12-21-observability-and-dashboards-roles/
 https://developers.cloudflare.com/changelog/post/2026-12-17-double-default-instance-limits/
+https://developers.cloudflare.com/changelog/post/2026-12-21-warp-windows-beta/
+https://developers.cloudflare.com/changelog/post/2026-12-21-warp-macos-beta/
