@@ -1666,3 +1666,4 @@ https://developers.cloudflare.com/changelog/post/2026-12-18-emergency-waf-releas
 https://developers.cloudflare.com/changelog/post/2026-12-16-cache-reserve-storage-pricing/
 https://developers.cloudflare.com/changelog/post/2026-12-18-mcp-portals-events/
 https://developers.cloudflare.com/changelog/post/2026-12-18-cws-proxy-0-4-0/
+https://developers.cloudflare.com/changelog/post/2026-12-21-sql-account-scoped-endpoints/
