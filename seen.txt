@@ -1676,3 +1676,4 @@ https://developers.cloudflare.com/changelog/post/2026-12-22-strip-prefix-suffix-
 https://developers.cloudflare.com/changelog/post/2026-12-22-custom-response-headers/
 https://developers.cloudflare.com/changelog/post/2026-12-22-pi-harness-pi-1-11/
 https://developers.cloudflare.com/changelog/post/2026-12-22-tls-connect/
+https://developers.cloudflare.com/changelog/post/2026-12-22-faster-observability-queries/
