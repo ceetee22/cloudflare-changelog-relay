@@ -1671,3 +1671,4 @@ https://developers.cloudflare.com/changelog/post/2026-12-21-observability-and-da
 https://developers.cloudflare.com/changelog/post/2026-12-17-double-default-instance-limits/
 https://developers.cloudflare.com/changelog/post/2026-12-21-warp-windows-beta/
 https://developers.cloudflare.com/changelog/post/2026-12-21-warp-macos-beta/
+https://developers.cloudflare.com/changelog/post/2026-12-22-tls-origin-key-exchange-group/
