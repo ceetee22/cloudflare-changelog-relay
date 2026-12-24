@@ -1679,3 +1679,4 @@ https://developers.cloudflare.com/changelog/post/2026-12-22-tls-connect/
 https://developers.cloudflare.com/changelog/post/2026-12-22-faster-observability-queries/
 https://developers.cloudflare.com/changelog/post/2026-12-22-durable-objects-export/
 https://developers.cloudflare.com/changelog/post/2026-12-23-grpc-on-workers/
+https://developers.cloudflare.com/changelog/post/2026-12-22-origin-range-requests-200-gb/
